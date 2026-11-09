@@ -126,10 +126,22 @@ async function bootLive() {
       added++;
     }
   }
+  // In live mode the feed must contain real matches only: drop upcoming
+  // synthetic fixtures (finished ones stay as verified history).
+  let removed = 0;
+  for (const [id, ev] of Object.entries(db().events)) {
+    if (ev.live || ev.status === 'finished') continue;
+    const pred = db().predictions[ev.predictionId || `pred_${id}`];
+    if (!pred || pred.status === 'pending') {
+      if (pred) delete db().predictions[pred.id];
+      delete db().events[id];
+      removed++;
+    }
+  }
   ensurePredictions();
   settleDue();
   store.saveNow();
-  console.log(`[live] +${added} events (ESPN ${byProvider?.espn || 0}, PandaScore ${byProvider?.pandascore || 0}, ${errors.length} endpoint errors)`);
+  console.log(`[live] +${added} events (ESPN ${byProvider?.espn || 0}, PandaScore ${byProvider?.pandascore || 0}), demo fixtures removed: ${removed}, ${errors.length} endpoint errors`);
   return { added, events: events.length };
 }
 
