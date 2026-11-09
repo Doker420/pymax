@@ -1,17 +1,51 @@
-# Деплой SportSignal на VPS `80.253.251.8`
+# Деплой SportSignal на VPS
 
 Приложение — один процесс Node.js без npm-зависимостей и без сборки. Ниже два рабочих варианта:
 **Docker** (быстрее всего) и **systemd + nginx** (без Docker). Оба слушают `:80` снаружи и
 `127.0.0.1:3000` внутри.
 
-> ⚠️ Из этой песочницы сервер `80.253.251.8` недоступен (разрешён только исходящий трафик на
-> GitHub/npm/PyPI, SSH-доступа нет), поэтому команды ниже нужно выполнить на сервере или из своего
-> терминала. Всё, что нужно скопировать, лежит в репозитории и в архиве `deploy/sportsignal-upload.tar.gz`
-> (316 KB, без `data/` и `.env`).
+> ⚠️ **Из песочницы Arena SSH недоступен**: проверил `139.28.240.127:22` — TCP-порт отвечает, но
+> SSH-обмен ключами сбрасывается (`Connection reset by peer`), и то же самое происходит с `github.com:22`.
+> Поэтому **ключи и пароли мне присылать бессмысленно — я всё равно не смогу подключиться**, а секреты
+> в чат отправлять нельзя. Ниже — команды, которые нужно выполнить в своём терминале; они не требуют
+> передавать мне доступы.
 
 ---
 
-## 0. Что понадобится
+## 0. TL;DR — одна команда
+
+В своём терминале, из корня репозитория `pymax` (нужен `ssh`/`scp` на вашей машине):
+
+```bash
+HOST=139.28.240.127 bash apps/sportsignal/deploy/install-remote.sh
+# или с Docker:
+HOST=139.28.240.127 bash apps/sportsignal/deploy/install-remote.sh --docker
+```
+
+Скрипт соберёт архив, зальёт его в `/opt/sportsignal`, создаст `.env` с `PUBLIC_URL=http://139.28.240.127`
+и `PREDICTIONS_SOURCE=live`, поставит systemd+nginx (или Docker), проверит `/api/health` и покажет URL.
+Пароль/keychain спрашивает сам `ssh`, в аргументах секреты не нужны. Для нестандартного ключа/порта:
+
+```bash
+HOST=139.28.240.127 USER=ubuntu PORT=2222 KEY=~/.ssh/id_ed25519   bash apps/sportsignal/deploy/install-remote.sh
+```
+
+Если репозитория под рукой нет — скачайте `apps/sportsignal/deploy/sportsignal-upload.tar.gz` из
+workspace и загрузите вручную по шагам ниже.
+
+---
+
+## 0.1 Оглавление
+
+- [Что понадобится](#что-понадобится) · [Загрузить код](#1-загрузить-код) · [.env](#2-настроить-env)
+- [Docker](#3-вариант-a--docker-рекомендуется) · [systemd+nginx](#4-вариант-b--systemd--nginx-без-docker)
+- [Проверка](#5-проверка-после-деплоя) · [Telegram и платежи](#6-telegram-и-платежи)
+- [HTTPS](#7-https-когда-будет-домен) · [Обслуживание](#8-обслуживание) · [Проблемы](#9-частые-проблемы)
+- [Автодеплой](#10-автодеплой-из-github-actions-опционально)
+
+---
+
+## Что понадобится
 
 - Ubuntu 22.04 / 24.04, root или sudo.
 - Открытые порты: `22` (SSH), `80` (HTTP). Позже `443` для HTTPS.
@@ -21,7 +55,7 @@
 Проверка доступа к серверу:
 
 ```bash
-ssh root@80.253.251.8 'uname -a; free -h; df -h /'
+ssh root@139.28.240.127 'uname -a; free -h; df -h /'
 ```
 
 ---
@@ -32,18 +66,18 @@ ssh root@80.253.251.8 'uname -a; free -h; df -h /'
 
 ```bash
 # вариант «архив» — без git на сервере
-scp apps/sportsignal/deploy/sportsignal-upload.tar.gz root@80.253.251.8:/tmp/
-ssh root@80.253.251.8 'tar xzf /tmp/sportsignal-upload.tar.gz -C /opt'   # → /opt/sportsignal
+scp apps/sportsignal/deploy/sportsignal-upload.tar.gz root@139.28.240.127:/tmp/
+ssh root@139.28.240.127 'tar xzf /tmp/sportsignal-upload.tar.gz -C /opt'   # → /opt/sportsignal
 
 # вариант «rsync» — удобно для обновлений
 rsync -az --delete --exclude data --exclude .env --exclude 'deploy/*.tar.gz' \
-  apps/sportsignal/ root@80.253.251.8:/opt/sportsignal/
+  apps/sportsignal/ root@139.28.240.127:/opt/sportsignal/
 ```
 
 Проверка, что файлы на месте:
 
 ```bash
-ssh root@80.253.251.8 'ls /opt/sportsignal; ls /opt/sportsignal/core | head'
+ssh root@139.28.240.127 'ls /opt/sportsignal; ls /opt/sportsignal/core | head'
 ```
 
 ---
@@ -51,7 +85,7 @@ ssh root@80.253.251.8 'ls /opt/sportsignal; ls /opt/sportsignal/core | head'
 ## 2. Настроить `.env`
 
 ```bash
-ssh root@80.253.251.8
+ssh root@139.28.240.127
 cd /opt/sportsignal
 cp .env.example .env
 nano .env
@@ -61,7 +95,7 @@ nano .env
 
 ```env
 PORT=3000
-PUBLIC_URL=http://80.253.251.8
+PUBLIC_URL=http://139.28.240.127
 
 # Реальные матчи из открытых API (нужен исходящий интернет с сервера)
 PREDICTIONS_SOURCE=live
@@ -88,7 +122,7 @@ PLATEGA_SECRET=
 ## 3. Вариант A — Docker (рекомендуется)
 
 ```bash
-ssh root@80.253.251.8
+ssh root@139.28.240.127
 command -v docker || curl -fsSL https://get.docker.com | sh
 cd /opt/sportsignal
 docker compose -f deploy/docker-compose.prod.yml up -d --build
@@ -109,8 +143,8 @@ docker compose -f deploy/docker-compose.prod.yml logs -f --tail=100
 Обновление после изменения кода:
 
 ```bash
-rsync -az --delete --exclude data --exclude .env apps/sportsignal/ root@80.253.251.8:/opt/sportsignal/
-ssh root@80.253.251.8 'cd /opt/sportsignal && docker compose -f deploy/docker-compose.prod.yml up -d --build'
+rsync -az --delete --exclude data --exclude .env apps/sportsignal/ root@139.28.240.127:/opt/sportsignal/
+ssh root@139.28.240.127 'cd /opt/sportsignal && docker compose -f deploy/docker-compose.prod.yml up -d --build'
 ```
 
 ---
@@ -121,7 +155,7 @@ ssh root@80.253.251.8 'cd /opt/sportsignal && docker compose -f deploy/docker-co
 `sportsignal`, поднимает сервис, подключает конфиг nginx, открывает 80/443 и проверяет здоровье.
 
 ```bash
-ssh root@80.253.251.8 'cd /opt/sportsignal && bash deploy/deploy.sh'
+ssh root@139.28.240.127 'cd /opt/sportsignal && bash deploy/deploy.sh'
 ```
 
 Руками то же самое:
@@ -141,14 +175,14 @@ nginx -t && systemctl reload nginx
 Обновление:
 
 ```bash
-rsync -az --delete --exclude data --exclude .env apps/sportsignal/ root@80.253.251.8:/opt/sportsignal/
-ssh root@80.253.251.8 'systemctl restart sportsignal && sleep 1 && curl -s http://127.0.0.1:3000/api/health'
+rsync -az --delete --exclude data --exclude .env apps/sportsignal/ root@139.28.240.127:/opt/sportsignal/
+ssh root@139.28.240.127 'systemctl restart sportsignal && sleep 1 && curl -s http://127.0.0.1:3000/api/health'
 ```
 
 Логи и статус:
 
 ```bash
-ssh root@80.253.251.8 'journalctl -u sportsignal -n 100 --no-pager; systemctl status sportsignal'
+ssh root@139.28.240.127 'journalctl -u sportsignal -n 100 --no-pager; systemctl status sportsignal'
 ```
 
 ---
@@ -156,12 +190,12 @@ ssh root@80.253.251.8 'journalctl -u sportsignal -n 100 --no-pager; systemctl st
 ## 5. Проверка после деплоя
 
 ```bash
-curl -i http://80.253.251.8/api/health          # {"ok":true,...}
-curl -s http://80.253.251.8/api/bootstrap | head -c 300
-curl -s -o /dev/null -w '%{http_code}\n' http://80.253.251.8/js/icons.js
+curl -i http://139.28.240.127/api/health          # {"ok":true,...}
+curl -s http://139.28.240.127/api/bootstrap | head -c 300
+curl -s -o /dev/null -w '%{http_code}\n' http://139.28.240.127/js/icons.js
 ```
 
-Откройте `http://80.253.251.8/`:
+Откройте `http://139.28.240.127/`:
 
 1. Лендинг → «Войти в демо-режиме» → онбординг → лента.
 2. «Демо-админ» → `/admin` → вкладка **Публикации**:
@@ -215,10 +249,10 @@ certbot --nginx -d example.com --redirect -m you@example.com --agree-tos
 
 ```bash
 # бэкап базы (JSON) — раз в сутки
-ssh root@80.253.251.8 'mkdir -p /var/backups/sportsignal && cp /opt/sportsignal/data/db.json /var/backups/sportsignal/db-$(date +%F).json'
+ssh root@139.28.240.127 'mkdir -p /var/backups/sportsignal && cp /opt/sportsignal/data/db.json /var/backups/sportsignal/db-$(date +%F).json'
 
 # сбросить базу (пересоздастся с новой линией)
-ssh root@80.253.251.8 'rm -f /opt/sportsignal/data/db.json && systemctl restart sportsignal'
+ssh root@139.28.240.127 'rm -f /opt/sportsignal/data/db.json && systemctl restart sportsignal'
 
 # порты
 ss -ltnp | grep -E ':(80|3000)\b'
@@ -248,7 +282,7 @@ ss -ltnp | grep -E ':(80|3000)\b'
 
 | Секрет | Значение |
 |---|---|
-| `DEPLOY_HOST` | `80.253.251.8` |
+| `DEPLOY_HOST` | `139.28.240.127` |
 | `DEPLOY_USER` | `root` (или пользователь с sudo без пароля на `bash deploy/deploy.sh`) |
 | `DEPLOY_SSH_KEY` | приватный ключ, публичная часть — в `~/.ssh/authorized_keys` на сервере |
 | `DEPLOY_PORT` | `22` (опционально) |
