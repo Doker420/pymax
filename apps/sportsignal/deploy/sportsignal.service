@@ -1,0 +1,25 @@
+[Unit]
+Description=SportSignal (sports predictions web app + Telegram bot)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sportsignal
+Group=sportsignal
+WorkingDirectory=/opt/sportsignal
+EnvironmentFile=/opt/sportsignal/.env
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=15
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/opt/sportsignal/data
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

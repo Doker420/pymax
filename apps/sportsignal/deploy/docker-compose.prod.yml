@@ -1,0 +1,19 @@
+# Production compose for a plain VPS (app on :80, data bind-mounted).
+# Usage (from the repo root):
+#   cp .env.example .env && nano .env
+#   docker compose -f deploy/docker-compose.prod.yml up -d --build
+services:
+  sportsignal:
+    build:
+      context: ..
+    container_name: sportsignal
+    restart: unless-stopped
+    ports:
+      - "80:3000"
+    env_file:
+      - ../.env
+    environment:
+      PORT: 3000
+      PREDICTIONS_SOURCE: ${PREDICTIONS_SOURCE:-live}
+    volumes:
+      - ../data:/app/data

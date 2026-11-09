@@ -4,3 +4,6 @@ data/*.tmp
 .env
 .DS_Store
 *.log
+
+# deploy artifacts
+deploy/*.tar.gz

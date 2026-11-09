@@ -1,0 +1,59 @@
+name: Deploy SportSignal
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/sportsignal/**'
+      - '.github/workflows/deploy.yml'
+
+concurrency:
+  group: deploy-sportsignal
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: SSH agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.DEPLOY_SSH_KEY }}
+
+      - name: Trust host key
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -p "$PORT" -H "$HOST" >> ~/.ssh/known_hosts
+
+      - name: Sync application
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+        run: |
+          rsync -az --delete \
+            --exclude 'data' --exclude '.env' --exclude 'deploy/*.tar.gz' \
+            -e "ssh -p $PORT" \
+            apps/sportsignal/ "$USER@$HOST:/opt/sportsignal/"
+
+      - name: Install / restart
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+        run: |
+          ssh -p "$PORT" "$USER@$HOST" 'if command -v sudo >/dev/null; then sudo -n bash /opt/sportsignal/deploy/deploy.sh; else bash /opt/sportsignal/deploy/deploy.sh; fi'
+
+      - name: Health check
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+        run: |
+          ssh -p "$PORT" "$USER@$HOST" 'curl -fsS http://127.0.0.1:3000/api/health'

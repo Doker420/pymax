@@ -75,6 +75,8 @@ docker compose up --build
 # → http://localhost:3000 (данные в ./data)
 ```
 
+Деплой на VPS (Docker или systemd + nginx, автодеплой через GitHub Actions) — см. [DEPLOY.md](DEPLOY.md).
+
 Данные лежат в `data/db.json` (создаётся автоматически, в `.gitignore`). Удалите файл, чтобы получить чистую
 базу с новой линией событий.
 
