@@ -1,0 +1,24 @@
+services:
+  sportsignal:
+    build: .
+    container_name: sportsignal
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-SportSignalBot}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+      TELEGRAM_CHANNEL_ID: ${TELEGRAM_CHANNEL_ID:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      CRYPTOBOT_TOKEN: ${CRYPTOBOT_TOKEN:-}
+      XROCKET_TOKEN: ${XROCKET_TOKEN:-}
+      PLATEGA_MERCHANT_ID: ${PLATEGA_MERCHANT_ID:-}
+      PLATEGA_SECRET: ${PLATEGA_SECRET:-}
+      SUPPORT_USERNAME: ${SUPPORT_USERNAME:-sportsignal_support}
+      PREDICTIONS_SOURCE: ${PREDICTIONS_SOURCE:-demo}
+      PANDASCORE_TOKEN: ${PANDASCORE_TOKEN:-}
+    volumes:
+      - ./data:/app/data

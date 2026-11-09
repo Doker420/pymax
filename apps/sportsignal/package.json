@@ -1,0 +1,14 @@
+{
+  "name": "sportsignal",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SportSignal — прогнозы на спорт и киберспорт на основе открытых данных",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

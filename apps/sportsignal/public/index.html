@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>SportSignal — прогнозы на спорт и киберспорт на основе открытых данных</title>
+  <meta name="description" content="SportSignal анализирует открытые источники — форму команд, очные встречи, линии букмекеров — и выдаёт прогнозы с вероятностью, коэффициентом и обоснованием. Первые 3 дня бесплатно." />
+  <meta name="theme-color" content="#05070d" />
+  <meta property="og:title" content="SportSignal — прогнозы на спорт и киберспорт" />
+  <meta property="og:description" content="Открытые данные, понятная вероятность, честные результаты. 3 дня бесплатно." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="bg-orbs" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <header id="topbar" class="topbar"></header>
+
+  <main id="view">
+    <!-- ===================== LANDING ===================== -->
+    <section id="landing" class="landing">
+      <div class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="pulse-dot"></span>
+            <span data-i18n="landing.eyebrow">Прогнозы на спорт и киберспорт · 9 дисциплин</span>
+          </div>
+          <h1 data-i18n-html="landing.h1">Прогнозы на спорт,<br />у которых есть <span class="grad">цифры за спиной</span></h1>
+          <p class="hero-sub" data-i18n="landing.sub">
+            SportSignal собирает открытые данные — форму команд, очные встречи, линии букмекеров
+            и статистику — и превращает их в понятный прогноз с вероятностью и обоснованием.
+          </p>
+          <div class="hero-actions">
+            <button class="btn btn-primary btn-lg" id="hero-cta" data-i18n="landing.cta">Начать — 3 дня бесплатно</button>
+            <a class="btn btn-ghost btn-lg" href="#spotlight-section" data-i18n="landing.ctaSecondary">Смотреть прогнозы</a>
+          </div>
+          <div class="trust-line">
+            <span data-i18n="landing.trust1">Без карты</span>
+            <span class="dot-sep"></span>
+            <span data-i18n="landing.trust2">Вход через Telegram</span>
+            <span class="dot-sep"></span>
+            <span data-i18n="landing.trust3">Отмена в любой момент</span>
+          </div>
+          <div class="sources-line" data-i18n="landing.sourcesNote">Источники: ESPN Scoreboard API · PandaScore · открытые линии</div>
+        </div>
+        <div class="hero-visual">
+          <div class="hero-glow"></div>
+          <div class="preview-stack" id="hero-preview">
+            <div class="preview-card skeleton-card"></div>
+            <div class="preview-card skeleton-card"></div>
+            <div class="preview-card skeleton-card"></div>
+          </div>
+          <div class="float-chip chip-accuracy">
+            <span class="chip-label" data-i18n="landing.hitRate">Проходимость модели</span>
+            <strong id="hero-accuracy">—</strong>
+          </div>
+          <div class="float-chip chip-live">
+            <span class="pulse-dot"></span>
+            <span data-i18n="landing.sourcesLive">Источники обновлены</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-strip" id="landing-stats">
+        <div class="stat">
+          <strong id="stat-accuracy">—</strong>
+          <span data-i18n="landing.stat1">точность проверенных прогнозов</span>
+        </div>
+        <div class="stat">
+          <strong id="stat-total">—</strong>
+          <span data-i18n="landing.stat2">прогнозов в истории</span>
+        </div>
+        <div class="stat">
+          <strong>9</strong>
+          <span data-i18n="landing.stat3">видов спорта и киберспорта</span>
+        </div>
+        <div class="stat">
+          <strong id="stat-sports">—</strong>
+          <span data-i18n="landing.stat4">событий в линии сейчас</span>
+        </div>
+      </div>
+
+      <section class="section" id="features">
+        <div class="section-head">
+          <span class="kicker" data-i18n="landing.featuresKicker">Как это устроено</span>
+          <h2 data-i18n="landing.featuresTitle">Не «ставь на это», а понятная математика</h2>
+          <p data-i18n="landing.featuresSub">Каждый прогноз — это вероятность, коэффициент, обоснование и список источников.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <div class="feature-icon" data-ico="search" data-size="20"></div>
+            <h3 data-i18n="landing.f1t">Открытые источники</h3>
+            <p data-i18n="landing.f1d">ESPN, публичные линии букмекеров, архивы личных встреч и статистика последних матчей. У каждого прогноза — ссылки на источники.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon" data-ico="trending" data-size="20"></div>
+            <h3 data-i18n="landing.f2t">Вероятность, а не обещания</h3>
+            <p data-i18n="landing.f2d">Модель считает вероятность исхода, честный коэффициент и валуй. Вы видите, на чём основан вывод.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon" data-ico="checkCircle" data-size="20"></div>
+            <h3 data-i18n="landing.f3t">Реальные результаты</h3>
+            <p data-i18n="landing.f3d">Событие завершилось — мы фиксируем счёт и считаем, зашёл прогноз или нет. Статистика открыта в приложении.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon" data-ico="layers" data-size="20"></div>
+            <h3 data-i18n="landing.f4t">Спорт и киберспорт</h3>
+            <p data-i18n="landing.f4d">Футбол, хоккей, баскетбол, теннис, единоборства, CS2, Dota 2, League of Legends и VALORANT.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon" data-ico="star" data-size="20"></div>
+            <h3 data-i18n="landing.f5t">Избранное и уведомления</h3>
+            <p data-i18n="landing.f5d">Добавляйте события в избранное — пришлём напоминание о старте и результат после матча.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon" data-ico="card" data-size="20"></div>
+            <h3 data-i18n="landing.f6t">Прозрачная подписка</h3>
+            <p data-i18n="landing.f6d">3 дня бесплатно, дальше — от 30 ₽ в день. Оплата в крипте или картой: CryptoBot, xRocket, Platega.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="spotlight-section">
+        <div class="section-head split">
+          <div>
+            <span class="kicker" data-i18n="landing.pickKicker">Прогноз дня</span>
+            <h2 data-i18n="landing.pickTitle">Свежий сигнал из открытых данных</h2>
+          </div>
+          <a class="btn btn-ghost" href="#spotlight-section" data-i18n="landing.allPicks">Все прогнозы</a>
+        </div>
+        <div id="spotlight" class="spotlight"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <span class="kicker" data-i18n="landing.stepsKicker">4 шага</span>
+          <h2 data-i18n="landing.stepsTitle">От входа до первого результата</h2>
+        </div>
+        <ol class="steps">
+          <li class="step">
+            <span class="step-num">01</span>
+            <h3 data-i18n="landing.s1t">Вход через Telegram</h3>
+            <p data-i18n="landing.s1d">Генерируем ссылку, подтверждаете вход в боте — и вы в приложении. Без паролей.</p>
+          </li>
+          <li class="step">
+            <span class="step-num">02</span>
+            <h3 data-i18n="landing.s2t">Выбор видов спорта</h3>
+            <p data-i18n="landing.s2d">Отмечаете, что вам интересно: футбол, хоккей, теннис, киберспорт и другое.</p>
+          </li>
+          <li class="step">
+            <span class="step-num">03</span>
+            <h3 data-i18n="landing.s3t">Прогнозы с обоснованием</h3>
+            <p data-i18n="landing.s3d">Получаете карточки с вероятностью, коэффициентом, формой команд и ссылками на источники.</p>
+          </li>
+          <li class="step">
+            <span class="step-num">04</span>
+            <h3 data-i18n="landing.s4t">Результаты и статистика</h3>
+            <p data-i18n="landing.s4d">После матча видите реальный счёт и общую точность модели — без «удалённых» прогнозов.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="section" id="pricing-section">
+        <div class="section-head">
+          <span class="kicker" data-i18n="landing.pricingKicker">Тарифы</span>
+          <h2 data-i18n="landing.pricingTitle">Первые 3 дня — бесплатно</h2>
+          <p data-i18n="landing.pricingSub">Дальше — 30 ₽ в день или выгоднее на длинный срок. Оплата в USDT и рублях.</p>
+          <div class="currency-toggle" id="currency-toggle">
+            <button class="currency-btn active" data-currency="RUB">₽ RUB</button>
+            <button class="currency-btn" data-currency="USD">$ USD</button>
+          </div>
+        </div>
+        <div class="pricing-grid" id="pricing-grid"></div>
+        <div class="payment-note">
+          <span data-i18n="landing.payWith">Принимаем:</span>
+          <span class="pay-badge">CryptoBot</span>
+          <span class="pay-badge">xRocket</span>
+          <span class="pay-badge">Platega</span>
+          <span class="pay-badge">USDT</span>
+          <span class="pay-badge">RUB</span>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <span class="kicker" data-i18n="landing.transparencyKicker">Прозрачность</span>
+          <h2 data-i18n="landing.transparencyTitle">Мы показываем не только победы</h2>
+          <p data-i18n="landing.transparencySub">Каждый прогноз фиксируется до старта события. После матча результат обновляется автоматически.</p>
+        </div>
+        <div class="transparency-grid">
+          <div class="card accuracy-card">
+            <div class="accuracy-head">
+              <div>
+                <span class="muted" data-i18n="landing.accuracyLabel">Точность за всё время</span>
+                <strong id="accuracy-big">—</strong>
+              </div>
+              <div class="ring" id="accuracy-ring" style="--pct: 0"><span>—</span></div>
+            </div>
+            <div id="sport-bars" class="sport-bars"></div>
+          </div>
+          <div class="card disclaimer-card">
+            <div class="feature-icon warn" data-ico="warning" data-size="20"></div>
+            <h3 data-i18n="landing.disclaimerTitle">Важно понимать</h3>
+            <p data-i18n="landing.disclaimerBody">Прогноз — это не точное предсказание. Он основан на вероятностях и открытых данных, а спорт всегда содержит случайность. Сервис не гарантирует выигрыш и не является букмекером.</p>
+            <ul class="check-list">
+              <li data-i18n="landing.disclaimer1">Мы не обещаем 100% проходимость</li>
+              <li data-i18n="landing.disclaimer2">Не является финансовой рекомендацией</li>
+              <li data-i18n="landing.disclaimer3">18+ · играйте ответственно</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <span class="kicker" data-i18n="landing.faqKicker">FAQ</span>
+          <h2 data-i18n="landing.faqTitle">Частые вопросы</h2>
+        </div>
+        <div class="faq" id="faq">
+          <details class="faq-item">
+            <summary data-i18n="landing.q1">Как вы делаете прогнозы?</summary>
+            <p data-i18n="landing.a1">Модель собирает открытые данные: форму команд за последние матчи, личные встречи, рейтинги, домашнее преимущество и публичные букмекерские линии. Затем считает вероятности исходов и выбирает самый обоснованный вариант.</p>
+          </details>
+          <details class="faq-item">
+            <summary data-i18n="landing.q2">Прогнозы точные?</summary>
+            <p data-i18n="landing.a2">Нет. Ни один прогноз не является точным предсказанием. Мы показываем вероятность и фиксируем реальные результаты, чтобы вы видели фактическую статистику, а не рекламные обещания.</p>
+          </details>
+          <details class="faq-item">
+            <summary data-i18n="landing.q3">Что входит в подписку?</summary>
+            <p data-i18n="landing.a3">Полный доступ к прогнозам по выбранным видам спорта, обоснованиям, источникам, избранному и уведомлениям о результатах. Первые 3 дня бесплатно, дальше от 30 ₽ в день.</p>
+          </details>
+          <details class="faq-item">
+            <summary data-i18n="landing.q4">Как оплатить?</summary>
+            <p data-i18n="landing.a4">Доступны CryptoBot, xRocket (USDT) и Platega (рубли). Счёт создаётся в приложении, подписка активируется автоматически после оплаты.</p>
+          </details>
+          <details class="faq-item">
+            <summary data-i18n="landing.q5">Есть реферальная программа?</summary>
+            <p data-i18n="landing.a5">Да. Приглашайте друзей по личной ссылке: вы получаете бонусные дни подписки, а друг — дополнительные дни к бесплатному периоду. Плюс процент от платежей рефералов.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="section final-cta">
+        <div class="cta-card">
+          <div class="cta-glow"></div>
+          <h2 data-i18n="landing.finalTitle">Первый прогноз — через минуту</h2>
+          <p data-i18n="landing.finalSub">Войдите через Telegram, выберите виды спорта и получите 3 дня полного доступа.</p>
+          <button class="btn btn-primary btn-lg" id="final-cta" data-i18n="landing.finalCta">Получить доступ бесплатно</button>
+          <p class="micro" data-i18n="landing.finalNote">Без карты · 18+ · прогнозы не гарантируют результат</p>
+        </div>
+      </section>
+    </section>
+
+    <!-- ===================== APP ===================== -->
+    <div id="app" class="app hidden"></div>
+  </main>
+
+  <footer id="footer" class="footer"></footer>
+  <nav id="mobile-nav" class="mobile-nav hidden"></nav>
+
+  <div id="modal-root"></div>
+  <div id="toasts" class="toasts"></div>
+
+  <script src="/vendor/qrcode.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
