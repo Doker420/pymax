@@ -1,0 +1,21 @@
+[Unit]
+Description=Duck Shop Telegram bot (SBP semi-automatic exchange)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=duckshop
+Group=duckshop
+WorkingDirectory=/opt/duck-shop
+EnvironmentFile=/opt/duck-shop/.env
+ExecStart=/opt/duck-shop/.venv/bin/python -m duck_shop.bot
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/opt/duck-shop/data
+
+[Install]
+WantedBy=multi-user.target

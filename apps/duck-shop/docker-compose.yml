@@ -1,0 +1,9 @@
+services:
+  duck-shop:
+    build: .
+    container_name: duck-shop
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+    command: python -m duck_shop.bot
