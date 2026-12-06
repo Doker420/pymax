@@ -1,0 +1,48 @@
+name: Deploy Duck Shop
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/duck-shop/**'
+      - '.github/workflows/deploy-duck-shop.yml'
+
+concurrency:
+  group: deploy-duck-shop
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p "${{ secrets.DEPLOY_PORT || 22 }}" "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Sync code
+        run: |
+          rsync -az --delete \
+            --exclude='.env' --exclude='data/' --exclude='.venv/' --exclude='backups/' \
+            --exclude='__pycache__/' --exclude='.pytest_cache/' \
+            -e "ssh -p ${{ secrets.DEPLOY_PORT || 22 }}" \
+            apps/duck-shop/ "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/opt/duck-shop/"
+
+      - name: Install deps and restart
+        run: |
+          ssh -p "${{ secrets.DEPLOY_PORT || 22 }}" \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" '
+              set -e
+              cd /opt/duck-shop
+              .venv/bin/pip install -q -r requirements.txt
+              chown -R duckshop:duckshop /opt/duck-shop/duck_shop /opt/duck-shop/data || true
+              systemctl restart duck-shop
+              sleep 5
+              systemctl is-active --quiet duck-shop
+              journalctl -u duck-shop -n 20 --no-pager | grep "Бот запущен"
+            '

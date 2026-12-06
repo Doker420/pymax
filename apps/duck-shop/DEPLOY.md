@@ -1,0 +1,137 @@
+# Деплой Duck Shop на VPS
+
+Бот работает через **long polling**: входящие порты не нужны, достаточно исходящего доступа к `api.telegram.org`.
+Установка — одна команда с вашей машины, повторный запуск = обновление.
+
+## TL;DR
+
+```bash
+# из корня репозитория pymax
+HOST=139.28.240.127 bash apps/duck-shop/deploy/install-remote.sh
+```
+
+Скрипт сам: проверит SSH → соберёт архив → загрузит → поставит Python-зависимости в `/opt/duck-shop/.venv`
+→ создаст systemd-сервис `duck-shop` → перезапустит → проверит, что в логе появилось «Бот запущен».
+
+Если `.env` лежит рядом с приложением (`apps/duck-shop/.env`), он будет загружен на сервер. Если нет —
+на сервере создастся `.env` из примера, и скрипт остановится с подсказкой, что заполнить.
+
+### Параметры
+
+| Переменная | По умолчанию | Смысл |
+|---|---|---|
+| `HOST` | — (обязательно) | IP/домен сервера |
+| `SSH_USER` | `root` | пользователь SSH |
+| `PORT` | `22` | порт SSH |
+| `KEY` | ключ из ssh-agent | путь к приватному ключу |
+| `APP_DIR` | `/opt/duck-shop` | каталог установки |
+| `SERVICE` | `duck-shop` | имя systemd-сервиса |
+
+```bash
+HOST=139.28.240.127 SSH_USER=ubuntu PORT=2222 KEY=~/.ssh/id_ed25519 \
+  bash apps/duck-shop/deploy/install-remote.sh
+```
+
+Пароль/ключ скрипт не запрашивает — аутентификацию делает ваш `ssh`.
+
+## Что делает установщик
+
+1. Проверяет SSH-доступ (падает с понятной ошибкой, если ключ не подходит).
+2. Собирает `tar.gz` кода (без `.env`, `data/`, кэшей) и заливает в `/tmp` сервера.
+3. Проверяет Python ≥ 3.10 и `venv`, при необходимости ставит `python3-venv` (Debian/Ubuntu).
+4. Создаёт системного пользователя `duckshop` (без логина), распаковывает код в `APP_DIR`.
+5. `.env`: загружает ваш или создаёт из `.env.example`, ставит права `600 root:root`.
+6. Создаёт venv, ставит `requirements.txt`, готовит `data/` под `duckshop`.
+7. Ставит и перезапускает systemd-сервис, ждёт строку «Бот запущен» в журнале.
+
+Повторный запуск обновляет код и зависимости, **не трогая** `data/` (база) и существующий `.env`.
+
+## После установки
+
+```bash
+ssh root@139.28.240.127 'cd /opt/duck-shop && .venv/bin/python -m duck_shop.tools.doctor --env-file .env'
+ssh root@139.28.240.127 'systemctl status duck-shop --no-pager -n 20'
+ssh root@139.28.240.127 'journalctl -u duck-shop -f'
+```
+
+`doctor` покажет замаскированный токен, чат менеджеров, `TEST_MODE`, лимиты и список платёжных доменов
+(предупредит, если забыли `platega.com`).
+
+Минимальный `.env`:
+
+```env
+BOT_TOKEN=...
+MANAGER_CHAT_ID=-100...
+MANAGER_IDS=111111
+ADMIN_TG_ID=111111
+PAYMENT_DOMAINS=qr.nspk.ru,sbp.nspk.ru,nspk.ru,platega.io,platega.com,payment.platega,roskassa.net,paritypay.net
+TEST_MODE=0
+```
+
+После правки `.env`: `systemctl restart duck-shop`.
+
+## Обновление
+
+```bash
+HOST=139.28.240.127 bash apps/duck-shop/deploy/install-remote.sh
+```
+
+Если код уже на GitHub и нужен автодеплой по пушу — см. `.github/workflows/deploy.yml` в корне репозитория
+(секреты `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_PORT`).
+
+## Ручная установка (если скрипт недоступен)
+
+```bash
+# локально
+cd apps/duck-shop
+tar czf /tmp/duck.tar.gz --exclude='.env' --exclude='data' --exclude='__pycache__' \
+    duck_shop deploy requirements.txt .env.example README.md
+scp /tmp/duck.tar.gz root@139.28.240.127:/tmp/
+
+# на сервере
+ssh root@139.28.240.127
+mkdir -p /opt/duck-shop && tar xzf /tmp/duck.tar.gz -C /opt/duck-shop
+cd /opt/duck-shop
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+cp .env.example .env && chmod 600 .env && nano .env      # заполнить
+useradd --system --home-dir /opt/duck-shop --shell /usr/sbin/nologin duckshop
+mkdir -p data && chown -R duckshop:duckshop data duck_shop
+cp deploy/duck-shop.service /etc/systemd/system/duck-shop.service
+systemctl daemon-reload && systemctl enable --now duck-shop
+journalctl -u duck-shop -n 30
+```
+
+## Диагностика
+
+| Симптом | Причина / решение |
+|---|---|
+| `SSH не отвечает` | неверный IP/порт, ключ не в `ssh-agent` (`ssh-add -l`), или сервер закрыл 22 — пробуйте `PORT=2222` |
+| `нужен Python 3.10+` | Ubuntu 20.04/Debian 11 — поставьте `python3.11` или обновите ОС |
+| Сервис не стартовал | `journalctl -u duck-shop -n 50`: обычно пустой `BOT_TOKEN` или нет прав на `data/` |
+| `Unauthorized` в логе | токен неверный/отозван в BotFather |
+| `Conflict: terminated by other getUpdates` | где-то ещё запущен тот же бот или стоит webhook: `curl "https://api.telegram.org/bot<TOKEN>/deleteWebhook?drop_pending_updates=false"` |
+| Бот молчит у клиентов | `TEST_MODE=1` — видят только админы; поставьте `0` и перезапустите |
+| Не принимает ссылку Platega | в `.env` остался старый `NSPK_DOMAINS` — замените на `PAYMENT_DOMAINS` с `platega.com` |
+| Кнопка «Взять» не работает | бот должен быть админом группы; `MANAGER_IDS` — реальные id менеджеров |
+
+## Бэкап и восстановление
+
+```bash
+# архив в Telegram (нужен BOT_TOKEN)
+BOT_TOKEN=... python -m duck_shop.tools.send_backup --to 1451234410
+
+# в боте
+/backup        # админская команда, шлёт архив в BACKUP_TG_ID
+
+# база
+sqlite3 /opt/duck-shop/data/duck.db ".backup /root/duck-$(date +%F).db"
+```
+
+Восстановление: остановить сервис → заменить `data/duck.db` → `systemctl start duck-shop`.
+
+## Безопасность
+
+- сервис работает от `duckshop`, не от root; `.env` — `600 root:root`;
+- входящие порты не нужны (long polling), фаервол можно оставить закрытым;
+- доступ к `/admin`, `/approve`, `/resetlimit` — только `ADMIN_TG_ID`;
+- при переходе на webhook понадобится домен и HTTPS (`certbot`), сейчас это не требуется.

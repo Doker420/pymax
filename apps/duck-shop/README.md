@@ -247,6 +247,17 @@ python -m duck_shop.tools.backup
 
 Разбор сценария и политика: [`docs/ytka-shop-bulk-purchase.md`](../../docs/ytka-shop-bulk-purchase.md).
 
+## Деплой на VPS
+
+Одна команда с вашей машины (проверка SSH → архив → venv → systemd → проверка логов):
+
+```bash
+HOST=139.28.240.127 bash apps/duck-shop/deploy/install-remote.sh
+```
+
+Подробно: [`DEPLOY.md`](DEPLOY.md) — параметры, ручная установка, обновление, автодеплой через GitHub Actions,
+диагностика и бэкапы.
+
 ## Эксплуатация
 
 - **Ключи**: `python -m duck_shop.import_keys --sku duck-pro-1m keys.txt`
