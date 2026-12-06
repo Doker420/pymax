@@ -16,6 +16,24 @@ HOST=139.28.240.127 bash apps/duck-shop/deploy/install-remote.sh
 Если `.env` лежит рядом с приложением (`apps/duck-shop/.env`), он будет загружен на сервер. Если нет —
 на сервере создастся `.env` из примера, и скрипт остановится с подсказкой, что заполнить.
 
+Если ставите **на самом сервере** (SSH не нужен) — см. следующий раздел.
+
+## Установка на самом сервере (без SSH)
+
+```bash
+# код уже лежит на сервере
+cd /путь/к/pymax/apps/duck-shop
+sudo bash deploy/install-local.sh
+
+# или клонировать с GitHub
+git clone -b arena/0d7808be-pymax https://github.com/Doker420/pymax /tmp/pymax
+sudo bash /tmp/pymax/apps/duck-shop/deploy/install-local.sh
+```
+
+Скрипт сам: проверит Python, создаст `duckshop`, распакует код в `/opt/duck-shop`, **найдёт существующий
+`.env`** (ищет в `/root`, `/opt`, `/srv`, `/home`; или укажите `ENV_SRC=/путь/.env`), поставит venv,
+погасит старые копии бота (иначе Telegram вернёт `Conflict`) и запустит systemd-сервис.
+
 ### Параметры
 
 | Переменная | По умолчанию | Смысл |
@@ -26,6 +44,8 @@ HOST=139.28.240.127 bash apps/duck-shop/deploy/install-remote.sh
 | `KEY` | ключ из ssh-agent | путь к приватному ключу |
 | `APP_DIR` | `/opt/duck-shop` | каталог установки |
 | `SERVICE` | `duck-shop` | имя systemd-сервиса |
+| `ENV_SRC` | поиск автоматически | готовый `.env`, который надо взять |
+| `STOP_OLD` | `1` | гасить старые копии бота и чужие юниты `duck*` |
 
 ```bash
 HOST=139.28.240.127 SSH_USER=ubuntu PORT=2222 KEY=~/.ssh/id_ed25519 \

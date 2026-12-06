@@ -262,7 +262,11 @@ python -m duck_shop.tools.backup
 Одна команда с вашей машины (проверка SSH → архив → venv → systemd → проверка логов):
 
 ```bash
+# на удалённом сервере по SSH
 HOST=139.28.240.127 bash apps/duck-shop/deploy/install-remote.sh
+
+# или прямо на сервере, без SSH
+sudo bash deploy/install-local.sh
 ```
 
 Подробно: [`DEPLOY.md`](DEPLOY.md) — параметры, ручная установка, обновление, автодеплой через GitHub Actions,
