@@ -14,7 +14,7 @@ from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import Update
 
 from . import texts
-from .config import Config, ConfigError, ensure_db_dir, load_config
+from .config import Config, ConfigError, ensure_db_dir, load_config, load_env_file
 from .db import Database
 from .handlers import admin as admin_handlers
 from .handlers import client as client_handlers
@@ -119,6 +119,7 @@ async def run(cfg: Config | None = None) -> None:
 
 
 def main() -> None:
+    load_env_file()
     try:
         asyncio.run(run())
     except ConfigError as exc:

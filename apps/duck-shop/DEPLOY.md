@@ -74,6 +74,41 @@ systemctl restart duck-shop
 Если бот запущен через `nohup`/`screen`, перезапуск делается командой
 `cd $APP_DIR && .venv/bin/python -m duck_shop.bot`, лог — `$APP_DIR/bot.log`, pid — `$APP_DIR/bot.pid`.
 
+## Заменить простой бот (`/home/bot/run.py`) на этот код
+
+Если бот запускается файлом — `venv/bin/python run.py` — этот скрипт заменит его на `duck_shop`,
+сохранив `.env` и сделав бэкап:
+
+```bash
+git clone -b arena/0d7808be-pymax https://github.com/Doker420/pymax /tmp/pymax
+sudo RESTART=1 bash /tmp/pymax/apps/duck-shop/deploy/takeover.sh
+```
+
+Переменные: `TARGET=/home/bot` (каталог бота), `RESTART=1` (сразу запустить), `APP_SRC=…` (источник кода).
+
+Что делает скрипт:
+
+1. бэкап `run.py`, `.env`, `*.db` → `/home/bot/backups/pre-takeover-*.tar.gz` (права 600);
+2. останавливает текущий процесс, идущий из этого каталога;
+3. кладёт рядом `duck_shop/`, новый `run.py` (прежний — `run.py.old-*`), `requirements.txt`, `.env.example`;
+4. ставит зависимости в существующий `venv` (`/home/bot/venv`);
+5. дописывает в `.env` недостающие `PAYMENT_DOMAINS` и `DB_PATH` (остальные строки не трогает);
+6. запускает бота и ждёт в логе «Бот запущен».
+
+> ⚠️ Это замена кода, **не миграция данных**. Прежняя база остаётся на диске (и в бэкапе), но бот создаёт
+> свою `data/duck.db`: пользователи, балансы, заказы и ключи из старой базы туда не попадают. Перенос
+> делается отдельным скриптом по дампу (`sqlite3 old.db .schema` + выгрузка таблиц).
+
+Откат:
+
+```bash
+cd /home/bot
+tar xzf backups/pre-takeover-*.tar.gz        # вернуть run.py, .env, старую базу
+mv run.py.old-* run.py
+kill "$(cat bot.pid)" 2>/dev/null
+venv/bin/python run.py                        # запустить прежний бот
+```
+
 ## Установка на самом сервере (без SSH)
 
 ```bash

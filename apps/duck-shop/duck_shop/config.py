@@ -148,6 +148,41 @@ def load_config(env: dict[str, str] | None = None) -> Config:
     )
 
 
+def parse_env_file(path: Path) -> dict[str, str]:
+    """Мини-парсер .env: KEY=VALUE, # комментарии, export, кавычки."""
+    values: dict[str, str] = {}
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        if line.startswith("export "):
+            line = line[len("export "):]
+        key, value = line.split("=", 1)
+        values[key.strip()] = value.strip().strip('"').strip("'")
+    return values
+
+
+def load_env_file(path: Path | None = None) -> Path | None:
+    """Подхватывает .env, не перетирая уже заданные переменные.
+
+    Ищет указанный файл, затем ./.env и <проект>/.env рядом с пакетом.
+    Нужен для запуска без systemd EnvironmentFile (nohup, screen, run.py).
+    """
+    candidates: list[Path] = []
+    if path is not None:
+        candidates.append(path)
+    candidates.append(Path.cwd() / ".env")
+    candidates.append(Path(__file__).resolve().parent.parent / ".env")
+
+    for candidate in candidates:
+        if not candidate.is_file():
+            continue
+        for key, value in parse_env_file(candidate).items():
+            os.environ.setdefault(key, value)
+        return candidate
+    return None
+
+
 def ensure_db_dir(path: str) -> None:
     if path == ":memory:":
         return

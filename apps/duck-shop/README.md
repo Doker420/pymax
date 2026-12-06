@@ -268,6 +268,9 @@ sudo bash /tmp/pymax/apps/duck-shop/deploy/update-local.sh --dry-run   # что 
 sudo bash /tmp/pymax/apps/duck-shop/deploy/update-local.sh
 ```
 
+**Бот запускается файлом** (`/home/bot/venv/bin/python /home/bot/run.py`)? Замена на этот код одной командой —
+`sudo RESTART=1 bash deploy/takeover.sh` (бэкап `.env` и базы, остановка старого процесса, запуск нового).
+
 **С нуля:** `sudo bash deploy/install-local.sh` на сервере или
 `HOST=139.28.240.127 bash apps/duck-shop/deploy/install-remote.sh` с вашей машины.
 

@@ -242,7 +242,10 @@ case "$MODE" in
       RUN_ARGS=(-m duck_shop.bot)
     fi
     say "запускаю: $PY ${RUN_ARGS[*]}"
-    ( cd "$APP_DIR" && nohup "$PY" "${RUN_ARGS[@]}" >> "$APP_DIR/bot.log" 2>&1 & echo $! > "$APP_DIR/bot.pid" )
+    cd "$APP_DIR"
+    nohup "$PY" "${RUN_ARGS[@]}" </dev/null >> "$APP_DIR/bot.log" 2>&1 &
+    echo $! > "$APP_DIR/bot.pid"
+    cd - >/dev/null
     MAIL_LOG="file"
     ;;
   *)
