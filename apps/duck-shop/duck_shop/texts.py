@@ -358,10 +358,49 @@ ADMIN_HELP = (
     "/approve &lt;id&gt; — открыть пополнения (снять 24-часовую проверку)\n"
     "/resetlimit &lt;id&gt; — сбросить лимит «1 пополнение в 24 часа»\n"
     "/block &lt;id&gt; · /unblock &lt;id&gt; — блокировка\n"
-    "/backup — отправить бэкап архива сюда\n\n"
+    "/backup — отправить бэкап архива сюда\n"
+    "/diag — конфигурация, лимиты, домены и статистика базы\n"
+    "/check &lt;url&gt; — примет ли бот платёжную ссылку\n\n"
     "Тестовый режим включается в <code>.env</code>: <code>TEST_MODE=1</code> — только админы, "
     "<code>0</code> — открыт всем."
 )
+
+
+def diag_report(
+    cfg,
+    *,
+    users: int,
+    active: int,
+    by_status: list[tuple[str, int]],
+    python_version: str,
+    aiogram_version: str,
+) -> str:
+    """Сводка о конфигурации и базе для админа (без секретов)."""
+    missing = [d for d in ("platega.com", "roskassa.net", "paritypay.net") if d not in cfg.payment_domains]
+    statuses = ", ".join(f"{STATUS_LABELS.get(s, s)}={n}" for s, n in by_status) or "—"
+    lines = [
+        "🩺 <b>Диагностика</b>",
+        f"Python {python_version} · aiogram {aiogram_version}",
+        f"TEST_MODE: {'вкл (только админы)' if cfg.test_mode else 'выкл'}",
+        f"Чат менеджеров: <code>{cfg.manager_chat_id}</code> · "
+        f"менеджеры: {', '.join(str(i) for i in cfg.manager_ids)}",
+        f"Админы: {', '.join(str(i) for i in cfg.admin_ids)}",
+        "",
+        f"Таймер оплаты: {cfg.request_ttl_min} мин",
+        f"Пополнение: {fmt_rub(cfg.min_topup_kop)}–{fmt_rub(cfg.max_topup_kop)} · "
+        f"{cfg.topup_limit_per_day}/24 ч · новичок {cfg.new_user_hold_hours} ч",
+        "",
+        f"Платёжные домены ({len(cfg.payment_domains)}):",
+        f"<code>{', '.join(cfg.payment_domains)}</code>",
+    ]
+    if missing:
+        lines.append(f"⚠️ Нет в списке: {', '.join(missing)} — проверьте PAYMENT_DOMAINS")
+    lines += [
+        "",
+        f"Пользователей: {users} · активных заявок: {active}",
+        f"По статусам: {statuses}",
+    ]
+    return "\n".join(lines)
 
 
 def _ago(iso_ts: str | None) -> str:

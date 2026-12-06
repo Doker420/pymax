@@ -553,3 +553,42 @@ async def test_link_without_reply_and_many_requests_asks_to_reply(env, db):
     requests = await rq.list_awaiting_details(db, limit=5)
     assert len(requests) == 2
     assert all(row["status"] == rq.PENDING_REVIEW for row in requests)
+
+
+async def test_admin_diag_shows_config(env, db):
+    env.db_ref = db
+    await env.feed_message(USER_ID, USER_ID, "/start")
+    await env.feed_message(MANAGER_ID, MANAGER_ID, "/diag")
+
+    text = env.fake.last_to(MANAGER_ID)["text"]
+    assert "Диагностика" in text
+    assert "aiogram" in text
+    assert "Таймер оплаты: 30 мин" in text
+    assert "platega.com" in text
+    assert "Нет в списке" not in text
+
+
+async def test_admin_diag_is_ignored_for_regular_users(env, db):
+    env.db_ref = db
+    await env.feed_message(USER_ID, USER_ID, "/start")
+    await env.feed_message(USER_ID, USER_ID, "/diag")
+    assert not any("Диагностика" in p.get("text", "") for _, p in env.fake.calls)
+
+
+async def test_admin_check_link_accepts_and_rejects(env, db):
+    env.db_ref = db
+
+    await env.feed_message(MANAGER_ID, MANAGER_ID, "/check https://payment.platega.com?id=1&mh=2")
+    ok = env.fake.last_to(MANAGER_ID)["text"]
+    assert "принята" in ok and "Platega" in ok
+
+    await env.feed_message(MANAGER_ID, MANAGER_ID, "/check https://payment.platega.com.evil.io/x")
+    bad = env.fake.last_to(MANAGER_ID)["text"]
+    assert "не принята" in bad
+    assert "platega.com" in bad  # подсказка со списком доменов
+
+
+async def test_admin_check_link_usage(env, db):
+    env.db_ref = db
+    await env.feed_message(MANAGER_ID, MANAGER_ID, "/check")
+    assert "Использование" in env.fake.last_to(MANAGER_ID)["text"]

@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import logging
+import platform
 
+import aiogram
 from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, FSInputFile, Message
 
-from .. import keyboards, texts
+from .. import keyboards, nspk, texts
 from ..config import Config
 from ..db import Database
 from ..domain import users as users_domain
@@ -127,6 +129,47 @@ def build_router(db: Database, cfg: Config) -> Router:
             return
         if chat_id != message.from_user.id:
             await message.answer(texts.admin_action_done(f"Бэкап отправлен в {chat_id}."))
+
+    @router.message(Command("diag"))
+    async def diag(message: Message) -> None:
+        users = await db.fetchone("SELECT COUNT(*) AS n FROM users")
+        active = await db.fetchone(
+            "SELECT COUNT(*) AS n FROM requests WHERE status IN "
+            "('pending_review','in_review','awaiting_payment','payment_reported')"
+        )
+        rows = await db.fetchall(
+            "SELECT status, COUNT(*) AS n FROM requests GROUP BY status ORDER BY n DESC"
+        )
+        await message.answer(
+            texts.diag_report(
+                cfg,
+                users=users["n"],
+                active=active["n"],
+                by_status=[(r["status"], r["n"]) for r in rows],
+                python_version=platform.python_version(),
+                aiogram_version=aiogram.__version__,
+            )
+        )
+
+    @router.message(Command("check"))
+    async def check(message: Message) -> None:
+        parts = (message.text or "").split(maxsplit=1)
+        if len(parts) < 2 or not parts[1].strip():
+            await message.answer("Использование: /check https://payment.platega.com?id=...")
+            return
+        url = parts[1].strip()
+        try:
+            normalized = nspk.validate_link(url, cfg.payment_domains)
+        except nspk.LinkRejected as exc:
+            await message.answer(
+                f"❌ Ссылка не принята: {exc}\n\n"
+                f"Домены в конфиге: <code>{', '.join(cfg.payment_domains)}</code>"
+            )
+            return
+        await message.answer(
+            f"✅ Ссылка принята · провайдер: <b>{nspk.provider_of(normalized)}</b>\n"
+            f"<code>{normalized}</code>"
+        )
 
     @router.callback_query(F.data.startswith("adm:"))
     async def admin_callback(cb: CallbackQuery) -> None:
