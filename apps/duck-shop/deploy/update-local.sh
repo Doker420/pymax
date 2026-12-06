@@ -27,14 +27,17 @@ die() { echo "❌ $1" >&2; exit "${2:-1}"; }
 # ---------- 1. находим работающую установку ----------
 PIDS=()
 DIRS=()
-for pid in $(pgrep -f 'duck_shop[.]bot' 2>/dev/null || true); do
+for pid in $(pgrep -f python 2>/dev/null || true); do
   [[ "$pid" == "$$" ]] && continue
   exe="$(readlink -f "/proc/$pid/exe" 2>/dev/null || true)"
-  # только настоящие интерпретаторы: отсекаем ssh/bash/редакторы, в чьей строке встречается текст
+  # только настоящие интерпретаторы, и только те, где реально python (не наши сборки)
   [[ "$(basename "${exe:-}")" == python* ]] || continue
-  PIDS+=("$pid")
+  cmd="$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null || true)"
   d="$(readlink -f "/proc/$pid/cwd" 2>/dev/null || true)"
-  [[ -n "$d" && -d "$d" ]] && DIRS+=("$d")
+  if [[ "$cmd" == *duck* ]] || [[ -n "$d" && -f "$d/duck_shop/bot.py" ]]; then
+    PIDS+=("$pid")
+    [[ -n "$d" && -d "$d" ]] && DIRS+=("$d")
+  fi
 done
 
 if [[ -z "$APP_DIR" && ${#DIRS[@]} -gt 0 ]]; then
@@ -48,7 +51,31 @@ if [[ -z "$APP_DIR" ]]; then
   APP_DIR="$(find /root /opt /srv /home /usr/local -maxdepth 4 -type f -path '*/duck_shop/bot.py' 2>/dev/null \
              | sed 's|/duck_shop/bot.py||' | head -1 || true)"
 fi
-[[ -n "$APP_DIR" ]] || die "не нашёл установку Duck Shop. Укажите APP_DIR=/путь/к/приложению"
+if [[ -z "$APP_DIR" ]]; then
+  echo "❌ Установку Duck Shop автоматически найти не удалось. Что видно на сервере:"
+  echo
+  echo "--- python-процессы:"
+  ps -eo pid,comm,args 2>/dev/null | awk '$2 ~ /^python/ { $2=""; print "  "$0 }' | head -10 || true
+  echo "--- docker:"
+  if command -v docker >/dev/null 2>&1; then
+    docker ps -a --format '  {{.Names}} | {{.Image}} | {{.Status}} | {{.Command}}' 2>/dev/null | head -10 || echo "  docker не отвечает"
+  else
+    echo "  docker не установлен"
+  fi
+  echo "--- юниты systemd (duck/bot/shop/ytka/order):"
+  systemctl list-units --type=service --all --no-legend 2>/dev/null \
+    | awk '{print "  "$1" "$4}' | grep -Ei 'duck|bot|shop|ytka|order|magazin' | head -10 || echo "  нет"
+  echo "--- файлы bot.py / main.py с aiogram или telebot:"
+  find /root /opt /srv /home /var/www /usr/local -maxdepth 6 -type f \
+       \( -name 'bot.py' -o -name 'main.py' -o -name 'app.py' \) 2>/dev/null \
+    | while read -r f; do grep -lqsE 'aiogram|telebot|python-telegram-bot' "$f" && echo "  $f"; done | head -10
+  echo "--- базы sqlite (крупнее 4 КБ):"
+  find /root /opt /srv /home /var/www -maxdepth 6 -type f -name '*.db' 2>/dev/null | head -10 | sed 's/^/  /'
+  echo
+  echo "Если бот запущен из другого каталога: sudo APP_DIR=/полный/путь bash $0 --dry-run"
+  echo "Если бот — другой проект (не duck_shop), обновлять его этим скриптом нельзя."
+  exit 1
+fi
 [[ -f "$APP_DIR/duck_shop/bot.py" ]] || die "в $APP_DIR нет duck_shop/bot.py"
 
 # ---------- 2. как он запущен ----------
@@ -206,7 +233,15 @@ case "$MODE" in
     for p in "${PIDS[@]}"; do
       kill -9 "$p" 2>/dev/null || true
     done
-    ( cd "$APP_DIR" && nohup "$PY" -m duck_shop.bot >> "$APP_DIR/bot.log" 2>&1 & echo $! > "$APP_DIR/bot.pid" )
+    OLD_ARGS=()
+    [[ -n "$PID" ]] && mapfile -d '' -t OLD_ARGS < "/proc/$PID/cmdline" 2>/dev/null || true
+    if [[ ${#OLD_ARGS[@]} -gt 1 ]]; then
+      RUN_ARGS=("${OLD_ARGS[@]:1}")
+    else
+      RUN_ARGS=(-m duck_shop.bot)
+    fi
+    say "запускаю: $PY ${RUN_ARGS[*]}"
+    ( cd "$APP_DIR" && nohup "$PY" "${RUN_ARGS[@]}" >> "$APP_DIR/bot.log" 2>&1 & echo $! > "$APP_DIR/bot.pid" )
     MAIL_LOG="file"
     ;;
   *)

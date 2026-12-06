@@ -35,6 +35,11 @@ sudo bash /tmp/pymax/apps/duck-shop/deploy/update-local.sh --dry-run
 sudo bash /tmp/pymax/apps/duck-shop/deploy/update-local.sh
 ```
 
+Если скрипт пишет «Установку Duck Shop автоматически найти не удалось», он печатает разведку:
+python-процессы, контейнеры docker, юниты systemd, файлы `bot.py`/`main.py` с aiogram/telebot и базы sqlite.
+Если среди них нет вашего проекта — значит запущен **другой** бот (не `duck_shop`), обновлять его этим
+скриптом нельзя: нужен путь к каталогу (`APP_DIR=…`) либо переезд на эту сборку.
+
 Dry-run печатает:
 
 ```
