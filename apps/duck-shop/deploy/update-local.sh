@@ -65,13 +65,14 @@ if [[ -z "$APP_DIR" ]]; then
   echo "--- юниты systemd (duck/bot/shop/ytka/order):"
   systemctl list-units --type=service --all --no-legend 2>/dev/null \
     | awk '{print "  "$1" "$4}' | grep -Ei 'duck|bot|shop|ytka|order|magazin' | head -10 || echo "  нет"
-  echo "--- файлы bot.py / main.py с aiogram или telebot:"
+  echo "--- файлы bot.py / main.py / run.py с aiogram или telebot:"
   find /root /opt /srv /home /var/www /usr/local -maxdepth 6 -type f \
-       \( -name 'bot.py' -o -name 'main.py' -o -name 'app.py' \) 2>/dev/null \
+       \( -name 'bot.py' -o -name 'main.py' -o -name 'app.py' -o -name 'run.py' \) 2>/dev/null \
     | while read -r f; do grep -lqsE 'aiogram|telebot|python-telegram-bot' "$f" && echo "  $f"; done | head -10
   echo "--- базы sqlite (крупнее 4 КБ):"
   find /root /opt /srv /home /var/www -maxdepth 6 -type f -name '*.db' 2>/dev/null | head -10 | sed 's/^/  /'
   echo
+  echo "Чужой бот (если нашёлся выше): это ДРУГОЙ проект — этот скрипт его не обновляет."
   echo "Если бот запущен из другого каталога: sudo APP_DIR=/полный/путь bash $0 --dry-run"
   echo "Если бот — другой проект (не duck_shop), обновлять его этим скриптом нельзя."
   exit 1
