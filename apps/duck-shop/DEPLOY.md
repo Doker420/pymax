@@ -16,7 +16,58 @@ HOST=139.28.240.127 bash apps/duck-shop/deploy/install-remote.sh
 Если `.env` лежит рядом с приложением (`apps/duck-shop/.env`), он будет загружен на сервер. Если нет —
 на сервере создастся `.env` из примера, и скрипт остановится с подсказкой, что заполнить.
 
-Если ставите **на самом сервере** (SSH не нужен) — см. следующий раздел.
+Бот уже работает? Тогда нужен не этот раздел, а «Обновить уже работающий бот» ниже.
+Если ставите **на самом сервере** (SSH не нужен) — см. раздел про установку без SSH.
+
+## Обновить уже работающий бот (без переустановки)
+
+Это обычный сценарий: бот где-то запущен, нужно обновить код, сохранив `.env` и базу.
+
+```bash
+# свежий код
+git clone -b arena/0d7808be-pymax https://github.com/Doker420/pymax /tmp/pymax
+# или, если чекаут уже есть: cd /путь/к/pymax && git pull
+
+# 1) посмотреть, что найдено (ничего не меняет)
+sudo bash /tmp/pymax/apps/duck-shop/deploy/update-local.sh --dry-run
+
+# 2) обновить
+sudo bash /tmp/pymax/apps/duck-shop/deploy/update-local.sh
+```
+
+Dry-run печатает:
+
+```
+Найдено:
+  каталог:   /root/duck-shop
+  запуск:    systemd (duck-shop.service) [pid 1234]
+  python:    /root/duck-shop/.venv/bin/python
+  .env:      600 root:root
+  база:      /root/duck-shop/data/duck.db — 1 240 КБ, пользователей 37, заявок 210
+  новая версия: /tmp/pymax/apps/duck-shop
+```
+
+Что делает обновление:
+
+1. находит запущенный процесс `duck_shop.bot` и его каталог (или `APP_DIR=…` явно);
+2. определяет способ запуска: **systemd** (по cgroup + `ExecStart`), **docker** (по `docker ps`) или **nohup**;
+3. делает бэкап кода и базы: `$APP_DIR/backups/pre-update-code-*.tar.gz`, `pre-update-db-*.db`;
+4. накладывает новый код в тот же каталог, **не трогая** `.env`, `data/` и `backups/`;
+5. обновляет зависимости в существующем venv (или в системном python);
+6. перезапускает тем же способом и ждёт в журнале «Бот запущен»;
+7. если не поднялся — печатает лог и готовые команды отката:
+
+```bash
+tar xzf /путь/backups/pre-update-code-*.tar.gz -C /путь/к/приложению
+cp -f /путь/backups/pre-update-db-*.db /путь/к/приложению/data/duck.db
+systemctl restart duck-shop
+```
+
+База обновляется сама: при старте выполняются `CREATE TABLE IF NOT EXISTS` и `ALTER TABLE … ADD COLUMN`,
+поэтому старые базы (без `verified_at`, `client_message_id`, `countdown_edited_at`) подхватываются без ручных миграций.
+
+Если бот запущен через `nohup`/`screen`, перезапуск делается командой
+`cd $APP_DIR && .venv/bin/python -m duck_shop.bot`, лог — `$APP_DIR/bot.log`, pid — `$APP_DIR/bot.pid`.
 
 ## Установка на самом сервере (без SSH)
 

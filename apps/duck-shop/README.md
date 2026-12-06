@@ -13,7 +13,7 @@ Telegram-бот на **aiogram 3**: клиент создаёт заявку (п
 менеджер: «Оплата пришла» → баланс +1 000 ₽ или выдача ключа, заявка «завершена»
 ```
 
-План и обоснование решений: [`docs/ytka-shop-exchange-plan.md`](../../docs/ytka-shop-exchange-plan.md).
+План и обоснование решений: [`docs/ytka-shop-exchange-plan.md`](docs/ytka-shop-exchange-plan.md).
 
 ---
 
@@ -255,22 +255,23 @@ python -m duck_shop.tools.backup
 - если оплата пришла, а склад пуст — заявка уходит в статус «оплата получена, товар ожидается»,
   менеджер выдаёт после рестока.
 
-Разбор сценария и политика: [`docs/ytka-shop-bulk-purchase.md`](../../docs/ytka-shop-bulk-purchase.md).
+Разбор сценария и политика: [`docs/ytka-shop-bulk-purchase.md`](docs/ytka-shop-bulk-purchase.md).
 
 ## Деплой на VPS
 
-Одна команда с вашей машины (проверка SSH → архив → venv → systemd → проверка логов):
+**Бот уже запущен?** Обновление на месте — сохраняет `.env` и базу, перезапускает тем же способом
+(systemd / docker / nohup), перед этим делает бэкап кода и базы:
 
 ```bash
-# на удалённом сервере по SSH
-HOST=139.28.240.127 bash apps/duck-shop/deploy/install-remote.sh
-
-# или прямо на сервере, без SSH
-sudo bash deploy/install-local.sh
+git clone -b arena/0d7808be-pymax https://github.com/Doker420/pymax /tmp/pymax
+sudo bash /tmp/pymax/apps/duck-shop/deploy/update-local.sh --dry-run   # что найдено
+sudo bash /tmp/pymax/apps/duck-shop/deploy/update-local.sh
 ```
 
-Подробно: [`DEPLOY.md`](DEPLOY.md) — параметры, ручная установка, обновление, автодеплой через GitHub Actions,
-диагностика и бэкапы.
+**С нуля:** `sudo bash deploy/install-local.sh` на сервере или
+`HOST=139.28.240.127 bash apps/duck-shop/deploy/install-remote.sh` с вашей машины.
+
+Подробно: [`DEPLOY.md`](DEPLOY.md) — параметры, откат, ручная установка, диагностика, бэкапы, автодеплой.
 
 ## Эксплуатация
 
